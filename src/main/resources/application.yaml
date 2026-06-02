@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: momentos-backend
+  datasource:
+    # Uses environment variable, falls back to default for local development
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/momentos}
+    username: ${DATABASE_USERNAME:momentos}
+    password: ${DATABASE_PASSWORD:momentos123}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+# JWT Configuration
+jwt:
+  # In production, set JWT_SECRET environment variable
+  # For local development, this default is used
+  secret: ${JWT_SECRET:dev-secret-key-change-in-production-must-be-at-least-256-bits}
+  expiration: ${JWT_EXPIRATION:86400000}
