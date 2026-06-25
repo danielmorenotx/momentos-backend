@@ -2,6 +2,7 @@ package com.moments.momentos_backend.service;
 
 import com.moments.momentos_backend.model.Memory;
 import com.moments.momentos_backend.model.Person;
+import com.moments.momentos_backend.model.User;
 import com.moments.momentos_backend.repository.MemoryRepository;
 import com.moments.momentos_backend.repository.PersonRepository;
 import org.springframework.stereotype.Service;
@@ -22,22 +23,27 @@ public class MemoryService {
         this.personRepository = personRepository;
     }
 
-    public List<Memory> getAllMemories() {
-        return memoryRepository.findAllByOrderByCreatedAtDesc();
+    // Get all memories for a specific user
+    public List<Memory> getAllMemoriesForUser(User user) {
+        return memoryRepository.findByUserOrderByCreatedAtDesc(user);
     }
 
-    public Optional<Memory> getMemoryById(Long id) {
-        return memoryRepository.findById(id);
+    // Get a specific memory, only if it belongs to the user
+    public Optional<Memory> getMemoryByIdForUser(Long id, User user) {
+        return memoryRepository.findByIdAndUser(id, user);
     }
 
-    public Memory createMemory(Memory memory, List<String> peopleNames) {
+    // Create a memory linked to the user
+    public Memory createMemory(Memory memory, List<String> peopleNames, User user) {
+        memory.setUser(user);
         Set<Person> people = resolvePeople(peopleNames);
         memory.setPeopleInvolved(people);
         return memoryRepository.save(memory);
     }
 
-    public Optional<Memory> updateMemory(Long id, Memory updatedMemory, List<String> peopleNames) {
-        return memoryRepository.findById(id)
+    // Update a memory, only if it belongs to the user
+    public Optional<Memory> updateMemory(Long id, Memory updatedMemory, List<String> peopleNames, User user) {
+        return memoryRepository.findByIdAndUser(id, user)
                 .map(existing -> {
                     existing.setTitle(updatedMemory.getTitle());
                     existing.setDescription(updatedMemory.getDescription());
@@ -50,6 +56,21 @@ public class MemoryService {
                     existing.setPeopleInvolved(resolvePeople(peopleNames));
                     return memoryRepository.save(existing);
                 });
+    }
+
+    // Delete a memory, only if it belongs to the user
+    public boolean deleteMemory(Long id, User user) {
+        Optional<Memory> memory = memoryRepository.findByIdAndUser(id, user);
+        if (memory.isPresent()) {
+            memoryRepository.delete(memory.get());
+            return true;
+        }
+        return false;
+    }
+
+    // Search memories by title for a specific user
+    public List<Memory> searchByTitle(String title, User user) {
+        return memoryRepository.findByUserAndTitleContainingIgnoreCase(user, title);
     }
 
     /**
@@ -70,17 +91,5 @@ public class MemoryService {
         }
 
         return peopleInvolved;
-    }
-
-    public boolean deleteMemory(Long id) {
-        if (memoryRepository.existsById(id)) {
-            memoryRepository.deleteById(id);
-            return true;
-        }
-        return false;
-    }
-
-    public List<Memory> searchByTitle(String title) {
-        return memoryRepository.findByTitleContainingIgnoreCase(title);
     }
 }
